@@ -222,18 +222,31 @@ struct ContentView: View {
 }
 
 private struct CardBorder: View {
+  var body: some View {
+    RoundedRectangle(cornerRadius: 15)
+      .strokeBorder(Palette.line, lineWidth: 1)
+      .allowsHitTesting(false)
+      .accessibilityHidden(true)
+  }
+}
+
+private struct CardBackground: View {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  let color: Color
   let isUrgent: Bool
 
   var body: some View {
     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isUrgent || reduceMotion)) { timeline in
       let phase = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3)
-      let whiteAmount = reduceMotion ? 1 : (1 + cos(phase * 2 * .pi / 3)) / 2
-      let urgentColor = Color(.sRGB, red: 1, green: whiteAmount, blue: whiteAmount, opacity: 1)
+      let whiteAmount = isUrgent && !reduceMotion
+        ? (1 - cos(phase * 2 * .pi / 3)) / 2 : 0
 
       RoundedRectangle(cornerRadius: 15)
-        .strokeBorder(isUrgent ? urgentColor : Palette.line, lineWidth: isUrgent ? 5 : 1)
-        .shadow(color: isUrgent ? urgentColor.opacity(0.85) : .clear, radius: 6)
+        .fill(color)
+        .overlay {
+          RoundedRectangle(cornerRadius: 15)
+            .fill(Color.white.opacity(whiteAmount))
+        }
     }
     .allowsHitTesting(false)
     .accessibilityHidden(true)
@@ -763,9 +776,11 @@ private struct BoardView: View {
     }
     .padding(16)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(taskColor(task, in: project).tint, in: RoundedRectangle(cornerRadius: 15))
+    .background {
+      CardBackground(color: taskColor(task, in: project).tint, isUrgent: task.isUrgent)
+    }
     .overlay {
-      CardBorder(isUrgent: task.isUrgent)
+      CardBorder()
     }
   }
 
